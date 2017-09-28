@@ -2,24 +2,26 @@ package com.yue.ar.suite;
 
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
+import com.badlogic.gdx.InputProcessor;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
 
-public class ARSuite extends ApplicationAdapter {
+public class ARSuite extends ApplicationAdapter implements InputProcessor {
 
-	Texture texture = null;
-
+	private String TAG = "Life18";
 	Stage stage;
 	SpriteBatch batch;
 	Texture img;
 
-	MyActor king , ace ;
 
 	@Override
 	public void create () {
@@ -34,58 +36,127 @@ public class ARSuite extends ApplicationAdapter {
 		aceImg.setName("ace");
 		kingImg.setName("king");
 
-		 // 加入的順序 跟畫的順序是一致的，最後畫的在最上面
+		// 加入的順序 跟畫的順序是一致的，最後畫的在最上面
 		group.addActor(tableImg);
 		group.addActor(kingImg);
 		group.addActor(aceImg);
 
+		stage.addActor(group);
 
 		kingImg.setPosition(300,150);
 		aceImg.setPosition(400,150);
 
-
-		// 还可以设置演员的绘制顺序（ZIndex 属性）
-
-        /*
-         * ZIndex 属性说明:
-         *
-         * 当组中有许多演员时, 如果某些演员有重叠部分, 往往需要规定演员的绘制顺序, 例如背景先绘制,
-         * 人物后绘制, 在 Actor 中使用 ZIndex 属性来表示绘制顺序, ZIndex 值越大越后绘制, 即显示越靠前。
-         *
-         * ZIndex 属性值其实对应的是 Group 中的演员数组对象中演员所在的索引位置（添加到 Group 中的演员的默认添加到数组的最后位置）。
-         * 绘制时 Group 将遍历数组依次绘制演员, 则越靠后（ZIndex/index 越大）的元素越后绘制（即显示越靠前）。
-         *
-         * 因此, 必须先将 Actor 添加到 Group（或 Stage, 因为 Stage 也是通过 Group 管理其中的演员）中之后才能操作 ZIndex 属性,
-         * 否则 ZIndex 属性没有意义。
-         *
-         * // 获取演员的索引, 如果 actor 没有添加到 Group/Stage 中, 将返回 -1
-         * int index = actor.getZIndex();
-         *
-         * // 设置演员的索引（实际上是将数组中的演员元素移动到指定的索引位置, 可能会引起其他演员的 ZIndex 值跟着改变）
-         * // 如果 actor 没有添加到 Group/Stage 中, 设置 ZIndex 属性无效
-         * actor.setZIndex(int index);
-         */
-
+		Gdx.input.setInputProcessor(this);
 	}
 
 	@Override
 	public void render () {
-
 		Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
 		stage.act(Gdx.graphics.getDeltaTime());
 		stage.draw();
 	}
-	
+
 	@Override
 	public void dispose () {
 
-		if(texture != null){
-			texture.dispose();
+	}
+
+	@Override
+	public boolean keyDown(int keycode) {
+		Group group = (Group) stage.getActors().first();
+		//	Image ace = (Image) group.getChildren().get(2);
+
+		// 當有命名的時候，可以用名字找到 圖片元件，（要找的原因）可能會比較久
+		Image ace = group.findActor("ace");
+
+		if(keycode == Input.Keys.D){
+			if(Gdx.input.isKeyPressed(Input.Keys.Z))
+			{
+				ace.setRotation(ace.getRotation()+1f);
+			}else {
+				group.setRotation(group.getRotation() + 1f);
+			}
 		}
 
-		if(stage != null){
-			stage.dispose();
+		if(keycode == Input.Keys.A){
+			if(Gdx.input.isKeyPressed(Input.Keys.X)){
+				ace.setRotation(ace.getRotation()-1f);
+			}else{
+				group.setRotation(group.getRotation()-1f);
+			}
+
 		}
 
+		if(keycode == Input.Keys.W){
+			group.setColor(group.getColor().r,group.getColor().g,
+					group.getColor().b,group.getColor().a+0.1f);
+
+		}
+
+		if(keycode == Input.Keys.S){
+			group.setColor(group.getColor().r,group.getColor().g,
+					group.getColor().b,group.getColor().a-0.1f);
+
+		}
+
+		if(keycode == Input.Keys.NUMPAD_1){ // 數字鍵盤 1
+			ace.setZIndex(ace.getZIndex() -1);
+		}
+
+		if(keycode == Input.Keys.NUMPAD_2){ // 數字鍵盤 2
+			ace.setZIndex(ace.getZIndex() +1);
+		}
+
+		return true;
+	}
+
+	@Override
+	public boolean keyUp(int keycode) {
+		return false;
+	}
+
+	@Override
+	public boolean keyTyped(char character) {
+		return false;
+	}
+
+	@Override
+	public boolean touchDown(int screenX, int screenY, int pointer, int button) {
+		// 傳入screenX,screenY，座標原點位於左上角，想要轉換為 左下角座標原點的 stage 座標系
+
+
+		Vector2 temp = stage.screenToStageCoordinates(new Vector2(screenX,screenY));
+		Actor hitActor = stage.hit(temp.x,temp.y,false);
+
+		if (hitActor != null){
+			Gdx.app.log(TAG,hitActor.getName()); // 依照畫的順序，最上面的為 ace , king 第二, 最下面 table
+		}
+
+
+		return true;
+	}
+
+	@Override
+	public boolean touchUp(int screenX, int screenY, int pointer, int button) {
+		return false;
+	}
+
+	@Override
+	public boolean touchDragged(int screenX, int screenY, int pointer) {
+		return false;
+	}
+
+	@Override
+	public boolean mouseMoved(int screenX, int screenY) {
+		return false;
+	}
+
+	@Override
+	public boolean scrolled(int amount) {
+		return false;
 	}
 }
+
+
+
+
